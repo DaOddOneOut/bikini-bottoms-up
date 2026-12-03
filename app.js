@@ -760,6 +760,118 @@
     "</div>");
   var gProduct = null, gIndex = 0;
 
+  /* ---------- size help: garment measurements from the owner's Measurements tab ----------
+     Only numbers the owner typed in are shown. Nothing is estimated. */
+  var MEAS = {};                                           // lower-case id → { rows: [...], notes: [...] }
+  var MEAS_COLS = [
+    { key: "bust / chest (in)", label: "Bust / chest" },
+    { key: "waist (in)", label: "Waist" },
+    { key: "hips (in)", label: "Hips" },
+    { key: "length (in)", label: "Length" },
+    { key: "inseam (in)", label: "Inseam" }
+  ];
+  function measFor(p) { return MEAS[String(p.id).toLowerCase()] || null; }
+  function fitAskLink(p) {
+    return whatsappLink("Hi Bikini Bottoms Up! I have a question about the fit of the " + p.name + ". (Item ID: " + p.id + ")");
+  }
+  function fitHtml(p) {
+    if (!needsSize(p)) return "";
+    var m = measFor(p), html = "";
+    if (m && m.rows.length) {
+      var cols = MEAS_COLS.filter(function (c) { return m.rows.some(function (r) { return r[c.key]; }); });
+      html += '<div class="size-chart"><p class="size-chart-title">Garment measurements <span>(inches, measured flat and doubled)</span></p>' +
+        '<div class="size-chart-scroll"><table><thead><tr><th scope="col">Size</th>' +
+        cols.map(function (c) { return '<th scope="col">' + esc(c.label) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+        m.rows.map(function (r) {
+          return '<tr><th scope="row">' + esc(r.size) + "</th>" + cols.map(function (c) { return "<td>" + (r[c.key] ? esc(r[c.key]) : "–") + "</td>"; }).join("") + "</tr>";
+        }).join("") + "</tbody></table></div>" +
+        (m.notes.length ? '<p class="size-chart-note">' + m.notes.map(esc).join(" · ") + "</p>" : "") + "</div>";
+    }
+    var ask = fitAskLink(p);
+    html += '<div class="fit-links">' +
+      '<button type="button" class="link-button fit-guide-btn" data-measure-guide>How to measure</button>' +
+      (ask ? '<a class="link-button fit-ask" href="' + esc(ask) + '" target="_blank" rel="noopener">Ask us about fit<span class="visually-hidden"> on WhatsApp (opens WhatsApp)</span></a>' : "") +
+      "</div>";
+    return '<div class="fit-help">' + html + "</div>";
+  }
+
+  /* ---------- complete the look: real pieces from the catalog that go with this one ---------- */
+  var LOOK_WITH = {
+    "swim/top": ["swim/swim-bottoms", "shop/shoes", "shop/bags"],
+    "swim/swim-bottoms": ["swim/top", "shop/shoes", "shop/bags"],
+    "swim/bikini": ["shop/shoes", "shop/bags"],
+    "swim/one": ["shop/shoes", "shop/bags"],
+    "swim/set": ["shop/shoes", "shop/bags"],
+    "swim/swim-dress": ["shop/shoes", "shop/bags"],
+    "shop/tops": ["shop/bottoms", "shop/shoes", "shop/bags"],
+    "shop/bottoms": ["shop/tops", "shop/shoes", "shop/bags"],
+    "shop/dresses-sets": ["shop/shoes", "shop/bags"],
+    "shop/shoes": ["shop/bags", "shop/dresses-sets"],
+    "shop/bags": ["shop/shoes", "shop/dresses-sets"]
+  };
+  var LOOK_WORDS = /\b(black|white|ivory|cream|beige|tan|brown|chocolate|red|burgundy|pink|blush|coral|orange|yellow|lemon|gold|green|olive|lime|aqua|teal|blue|navy|denim|plum|purple|grey|gray|silver|floral|leopard|stripe|striped|polka|gingham|tropical)\b/g;
+  var NEUTRAL = { black: 1, white: 1, ivory: 1, cream: 1, beige: 1, tan: 1, denim: 1, brown: 1, gold: 1, silver: 1 };
+  function lookWords(p) { var w = {}; (p.name.toLowerCase().match(LOOK_WORDS) || []).forEach(function (x) { w[x.replace(/striped/, "stripe").replace(/gray/, "grey")] = 1; }); return w; }
+  function lookHash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function lookFor(p, max) {
+    var targets = LOOK_WITH[p.collection + "/" + p.category];
+    if (!targets) return [];
+    var mine = lookWords(p), dept = deptKey(p);
+    var pool = PRODUCTS.filter(function (q) {
+      return q.id !== p.id && !isSoldOut(q) && targets.indexOf(q.collection + "/" + q.category) !== -1 && deptKey(q) === dept;
+    }).map(function (q) {
+      var w = lookWords(q), s = 0;
+      for (var k in w) { if (mine[k]) s += 3; if (NEUTRAL[k]) s += 1; }
+      s += (targets.length - targets.indexOf(q.collection + "/" + q.category)) * 0.5;   // first pairing type first
+      if (canBuy(q)) s += 1;                               // ready to order beats "price to be confirmed"
+      return { q: q, s: s, t: lookHash(p.id + "|" + q.id) };
+    }).sort(function (a, b) { return b.s - a.s || a.t - b.t; });   // ties vary per item, but stay the same on every visit
+    var out = [], perCat = {};
+    pool.forEach(function (x) {
+      var c = x.q.category;
+      if (out.length < max && (perCat[c] || 0) < 2) { out.push(x.q); perCat[c] = (perCat[c] || 0) + 1; }
+    });
+    return out;
+  }
+  function lookHtml(p) {
+    var items = lookFor(p, 4);
+    if (!items.length) return "";
+    return '<section class="look" aria-labelledby="lookTitle"><h3 id="lookTitle">Complete the look</h3><ul class="look-list">' +
+      items.map(function (q) {
+        return '<li><button type="button" class="look-item" data-look="' + esc(q.id) + '">' +
+          '<span class="look-img"><img src="' + esc(q.images[0].src) + '" alt="" loading="lazy"></span>' +
+          '<span class="look-name">' + esc(q.name) + '</span><span class="look-price">' + esc(priceText(q)) + "</span></button></li>";
+      }).join("") + "</ul></section>";
+  }
+
+  var measureDlg = makeDialog("measure", "measureTitle",
+    '<div class="sheet-head"><div><p class="eyebrow">Size help</p><h2 id="measureTitle">How to measure</h2></div>' +
+    '<button type="button" class="close" data-close aria-label="Close size help">×</button></div>' +
+    '<div class="sheet-body measure-body">' +
+      "<p>Our size charts measure the <strong>garment</strong>, laid flat. The easiest way to choose is to compare with a piece you already own that fits you well.</p>" +
+      "<h3>Compare with a piece you own</h3>" +
+      "<ol><li>Pick something similar that fits you well, like a top for a top.</li>" +
+      "<li>Lay it flat and smooth on a table, without stretching it.</li>" +
+      "<li>Measure the same spots as the chart (below), then double the width measurements.</li>" +
+      "<li>Choose the size whose numbers are closest to yours.</li></ol>" +
+      "<h3>Where to measure</h3>" +
+      "<dl><dt>Bust / chest</dt><dd>Straight across just below the armholes, then double it.</dd>" +
+      "<dt>Waist</dt><dd>Across the narrowest part, then double it. For bottoms, across the top edge.</dd>" +
+      "<dt>Hips</dt><dd>Across the widest part, then double it.</dd>" +
+      "<dt>Length</dt><dd>From the top of the shoulder (or the waistband) straight down to the hem.</dd>" +
+      "<dt>Inseam</dt><dd>For pants and shorts, from the crotch seam down the inside leg to the hem.</dd></dl>" +
+      "<p class=\"small\">Stretchy fabrics (most swimwear) have some give, so a garment can measure a little smaller than the body it fits.</p>" +
+      '<p class="small" data-measure-ask></p>' +
+    "</div>");
+  measureDlg.addEventListener("click", function (e) { if (e.target.closest("[data-close]")) measureDlg.close(); });
+  measureDlg.addEventListener("close", onDialogClose);
+  function openMeasure(p) {
+    var ask = p && fitAskLink(p), slot = $("[data-measure-ask]", measureDlg);
+    slot.innerHTML = ask ? 'Not sure? <a href="' + esc(ask) + '" target="_blank" rel="noopener">Ask us about the fit of this piece on WhatsApp</a>.' : "";
+    openDialog(measureDlg);
+    $("[data-close]", measureDlg).focus();
+  }
+
   function renderGallery(focusThumb) {
     var p = gProduct, n = p.images.length, img = p.images[gIndex];
     $("#galleryTitle").textContent = p.name;
@@ -785,6 +897,7 @@
       (p.includes && p.includes.length ? '<p class="card-meta"><strong>Includes:</strong> ' + esc(p.includes.join(", ")) + "</p>" : "") +
       (p.note ? '<p class="card-note">' + esc(p.note) + "</p>" : "") +
       '<div class="card-controls">' + controlsHtml(p, "gallery") + "</div>" +
+      fitHtml(p) +
       (canBuy(p) && p.soldSizes && p.soldSizes.length && whatsappNumber()
         ? '<div class="notify-sizes"><p class="card-meta">Sold out in ' + esc(p.soldSizes.join(", ")) + ". Want it if it comes back?</p>" + p.soldSizes.map(function (sz) { return notifyHtml(p, sz, "link-notify"); }).join("") + "</div>"
         : "") +
@@ -793,7 +906,8 @@
         ? '<p class="small illus-note">These images are styled illustrations made from the original photo of this item. Small details may differ from the real piece. Props and styling pieces are not included. Current stock to be confirmed.</p>'
         : p.images.some(function (im) { return im.ai; })
           ? '<p class="small illus-note">Views marked “AI visualization” are computer-generated to show how the piece sits on the body. The real product photos show the exact details. Props and styling pieces are not included. Current stock to be confirmed.</p>'
-          : '<p class="small">Product reference photos. Props shown for styling are not included. Current stock to be confirmed.</p>');
+          : '<p class="small">Product reference photos. Props shown for styling are not included. Current stock to be confirmed.</p>') +
+      lookHtml(p);
     // preload neighbours for smooth swiping
     [gIndex + 1, gIndex - 1].forEach(function (i) { var x = p.images[(i + n) % n]; if (x) (new Image()).src = x.src; });
   }
@@ -836,6 +950,18 @@
   })();
   gallery.addEventListener("click", function (e) {
     if (e.target.closest("[data-close]")) { gallery.close(); return; }
+    if (e.target.closest("[data-measure-guide]")) { openMeasure(gProduct); return; }
+    var lk = e.target.closest("[data-look]");
+    if (lk) {
+      var next = byId(lk.getAttribute("data-look"));
+      if (next) {
+        gProduct = next; gIndex = 0; renderGallery(false);
+        var body = $(".sheet-body", gallery); if (body) body.scrollTop = 0;
+        $("[data-close]", gallery).focus();
+        announce("Showing " + next.name);
+      }
+      return;
+    }
     var a = e.target.closest("[data-add]");
     if (a) handleAdd(a, $("#galleryDetails"));
   });
@@ -1270,6 +1396,52 @@
       .catch(function (err) { if (timer) clearTimeout(timer); if (window.console) console.warn("Inventory sheet not loaded; using built-in catalog.", err && err.message); });
   }
 
+  /* Measurements tab (published as CSV) → size charts in the product view. Optional: if it's
+     missing or unpublished, items simply show "How to measure" and "Ask us about fit". */
+  var MEAS_URL = String(CONFIG.measurementsCsvUrl || "").trim();
+  var MEAS_CACHE = "bbu-meas-cache-v1";
+  function useMeasurements(text) {
+    var rows = parseCsv(String(text || "").replace(/^﻿/, ""));
+    if (rows.length < 2) return false;
+    var head = rows[0].map(function (h) { return h.trim().toLowerCase(); });
+    var iId = head.indexOf("id"), iSize = head.indexOf("size"), iNote = head.indexOf("fit note");
+    if (iId === -1 || iSize === -1) return false;
+    var out = {};
+    rows.slice(1).forEach(function (r) {
+      var id = String(r[iId] || "").trim().toLowerCase(), size = String(r[iSize] || "").trim();
+      if (!id || !size) return;
+      var row = { size: size }, any = false;
+      MEAS_COLS.forEach(function (c) {
+        var i = head.indexOf(c.key), v = i === -1 ? "" : String(r[i] || "").trim();
+        if (v && /^\d+(\.\d+)?$/.test(v.replace(/\s*(in|")$/i, ""))) { row[c.key] = v.replace(/\s*(in|")$/i, ""); any = true; }
+      });
+      var note = iNote === -1 ? "" : String(r[iNote] || "").trim();
+      if (!any && !note) return;
+      var m = out[id] || (out[id] = { rows: [], notes: [] });
+      if (any) m.rows.push(row);
+      if (note && m.notes.indexOf(note) === -1) m.notes.push(note);
+    });
+    MEAS = out;
+    return true;
+  }
+  if (MEAS_URL) {
+    try {
+      var mc = JSON.parse(localStorage.getItem(MEAS_CACHE) || "null");
+      if (mc && mc.url === MEAS_URL && Date.now() - mc.t < 7 * 864e5) useMeasurements(mc.csv);
+    } catch (e) { /* ignore a bad cache */ }
+  }
+  function fetchMeasurements() {
+    if (!MEAS_URL || !window.fetch) return;
+    fetch(MEAS_URL, { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+      .then(function (text) {
+        if (!useMeasurements(text)) return;
+        try { localStorage.setItem(MEAS_CACHE, JSON.stringify({ url: MEAS_URL, t: Date.now(), csv: text })); } catch (e) { /* ignore */ }
+        if (gallery.open && gProduct) renderGallery(false);
+      })
+      .catch(function () { /* size charts are optional */ });
+  }
+
   loadBag();
   saveBag(); // migrates any older bag to the shared key
   loadWish();
@@ -1278,6 +1450,7 @@
   updateWishUi();
   if (status) { var n0 = productsFor("shop").length; status.textContent = n0 ? plural(n0, "piece") + " in store" : "Arriving soon"; }
   fetchSheet();
+  fetchMeasurements();
   /* ---------- page backdrops: the Swimwear "dive" and the Clothing "sand to street" ----------
      Shared: frosted-glass cards, cards rising into view, a lighter version for slow phones,
      animations only while on screen. Water-only: the waterline, sun-ray drift and tap ripples. */
