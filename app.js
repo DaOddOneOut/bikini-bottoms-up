@@ -1238,6 +1238,27 @@
     placeWaterline();
     window.addEventListener("resize", placeWaterline);
 
+    // speed safety net: low-power phones, data-saver mode, or a measured stutter switch to the lighter version
+    var conn = navigator.connection || {};
+    if (conn.saveData || (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2)) zone.classList.add("sea-lite");
+    var probe = { frames: 0, slow: 0, last: 0, done: false, running: false };
+    function measure(now) {
+      if (probe.done || !visible) { probe.running = false; return; }
+      if (probe.last) { probe.frames++; if (now - probe.last > 34) probe.slow++; }
+      probe.last = now;
+      if (probe.frames >= 90) {          // about 1.5 seconds with the section on screen
+        probe.done = true; probe.running = false;
+        if (probe.slow / probe.frames > 0.25) zone.classList.add("sea-lite");
+        return;
+      }
+      requestAnimationFrame(measure);
+    }
+    window.addEventListener("scroll", function () {
+      if (probe.done || probe.running || !visible || zone.classList.contains("sea-lite")) return;
+      probe.running = true; probe.last = 0;
+      requestAnimationFrame(measure);
+    }, { passive: true });
+
     // cards rise into place the first time they scroll into view
     var seaGrid = $("[data-products]", zone);
     if (seaGrid && !reduceMotion && "IntersectionObserver" in window) {

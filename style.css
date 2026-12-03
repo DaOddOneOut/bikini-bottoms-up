@@ -127,7 +127,7 @@ h1 { font-family: var(--display); font-size: clamp(42px, 6vw, 80px); line-height
   --ws: clamp(110px, 19vw, 290px);               /* size of the big sinking word */
   --sea-top: #b9e8e5; --sea-1: #8fd8d6; --sea-2: #5cc2c2; --sea-3: #2c9fa3; --sea-4: #0f6f77; --sea-5: #0a4d55; --sea-6: #073840;
   --wave-back: #d3f1ef; --ray: rgba(255, 255, 255, .45); --caustic: .7; --bubble: rgba(255, 255, 255, .65); --word: rgba(8, 126, 132, .1); --word-under: rgba(6, 90, 95, .14);
-  position: relative; isolation: isolate; padding-bottom: 72px;
+  position: relative; isolation: isolate; padding-bottom: 170px;
   background: linear-gradient(to bottom, var(--paper) 0, var(--paper) calc(var(--wl) + 8px), var(--sea-top) calc(var(--wl) + 8px), var(--sea-1) calc(var(--wl) + 420px), var(--sea-2) max(calc(var(--wl) + 900px), 30%), var(--sea-3) 50%, var(--sea-4) 71%, var(--sea-5) 87%, var(--sea-6) 100%);
 }
 html[data-theme="dark"] .sea-zone {
@@ -192,6 +192,33 @@ html:not([data-theme="dark"]) .sea-caustics { mix-blend-mode: normal; opacity: .
   border: 1.5px solid var(--bubble); background: radial-gradient(circle at 32% 30%, var(--bubble), transparent 62%);
   animation: sea-bubble var(--w) ease-in var(--d) infinite; }
 .sea-shore { position: absolute; left: 0; bottom: -1px; width: 100%; height: 72px; fill: var(--paper); }
+
+/* seabed: sand, shells, a starfish, coral and swaying seaweed just above the shoreline */
+.sea-zone { --sand: #e6cf9a; --sand-back: #cdb27a; }
+html[data-theme="dark"] .sea-zone { --sand: #4c5f55; --sand-back: #3c5049; }
+.sea-bed { position: absolute; left: 0; right: 0; bottom: 0; height: 210px; }
+.sea-sand { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; }
+.sand-back { fill: var(--sand-back); } .sand-front { fill: var(--sand); }
+.bed-item { position: absolute; bottom: 86px; transform-origin: 50% 100%; }
+.bed-item svg { display: block; width: 100%; height: 100%; }
+.weed { width: 34px; height: var(--h); bottom: 98px; animation: sea-weed 4.5s ease-in-out var(--d, 0s) infinite alternate; }
+.star { width: clamp(30px, 3vw, 42px); height: clamp(30px, 3vw, 42px); bottom: 40px; transform: rotate(-14deg); bottom: 80px; }
+.shell { width: clamp(30px, 3vw, 40px); height: clamp(22px, 2.2vw, 30px); bottom: 76px; }
+.shell-sm { width: 26px; height: 19px; transform: rotate(18deg); bottom: 84px; }
+.coral { width: clamp(44px, 4.4vw, 62px); height: clamp(44px, 4.4vw, 62px); bottom: 102px; }
+.rocks { width: clamp(52px, 5vw, 72px); height: clamp(26px, 2.5vw, 36px); bottom: 88px; }
+html[data-theme="dark"] .bed-item { filter: brightness(.72) saturate(.85); }
+@media (max-width: 560px) { .shell-sm, .rocks { display: none; } .weed { width: 26px; } }
+@keyframes sea-weed { from { transform: rotate(-6deg) skewX(-4deg); } to { transform: rotate(6deg) skewX(4deg); } }
+
+/* lighter version for phones that struggle: no blur, fewer moving parts */
+.sea-zone.sea-lite .card, .sea-zone.sea-lite .chip:not([aria-pressed="true"]), .sea-zone.sea-lite .pop-btn, .sea-zone.sea-lite .field input, .sea-zone.sea-lite .field select,
+.sea-zone.sea-lite .catalog-note, .sea-zone.sea-lite .empty-state { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--glass-lite); }
+.sea-zone { --glass-lite: rgba(255, 255, 255, .9); }
+html[data-theme="dark"] .sea-zone { --glass-lite: rgba(22, 58, 64, .92); }
+.sea-zone.sea-lite .sea-rays, .sea-zone.sea-lite .sea-caustics span + span, .sea-zone.sea-lite .sea-fish-4, .sea-zone.sea-lite .sea-fish-5, .sea-zone.sea-lite .sea-fish-6,
+.sea-zone.sea-lite .sea-bubbles i:nth-child(2n) { display: none; }
+.sea-zone.sea-lite .w-below { animation: none; filter: none; }
 .sea-zone:not(.is-on) .sea *, .sea-zone:not(.is-on) .sea *::before { animation-play-state: paused; }
 
 @keyframes sea-wave { to { transform: translateX(-50%); } }
@@ -638,7 +665,8 @@ html[data-theme="dark"] .wish-toggle[aria-pressed="true"] { color: #d6336c; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
   .card-media:hover img { transform: none; }
-  .sea-wave, .sea-word span, .sea-float, .sea-caustics span, .sea-rays::before, .sea-fish *, .sea-bubbles i { animation: none; }
+  .sea-wave, .sea-word span, .sea-float, .sea-caustics span, .sea-rays::before, .sea-fish *, .sea-bubbles i, .weed { animation: none; }
   .sea-fish, .sea-bubbles, .sea-ripple { display: none; }
+  .weed { animation: none; }
   .sea-zone .card.sea-rise { opacity: 1; transform: none; }
 }
