@@ -211,10 +211,10 @@ html[data-theme="dark"] .bed-item { filter: brightness(.72) saturate(.85); }
 @keyframes sea-weed { from { transform: rotate(-6deg) skewX(-4deg); } to { transform: rotate(6deg) skewX(4deg); } }
 
 /* lighter version for phones that struggle: no blur, fewer moving parts */
-.sea-zone.sea-lite .card, .sea-zone.sea-lite .chip:not([aria-pressed="true"]), .sea-zone.sea-lite .pop-btn, .sea-zone.sea-lite .field input, .sea-zone.sea-lite .field select,
-.sea-zone.sea-lite .catalog-note, .sea-zone.sea-lite .empty-state { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--glass-lite); }
-.sea-zone { --glass-lite: rgba(255, 255, 255, .9); }
-html[data-theme="dark"] .sea-zone { --glass-lite: rgba(22, 58, 64, .92); }
+.fx-zone.sea-lite .card, .fx-zone.sea-lite .chip:not([aria-pressed="true"]), .fx-zone.sea-lite .pop-btn, .fx-zone.sea-lite .field input, .fx-zone.sea-lite .field select,
+.fx-zone.sea-lite .catalog-note, .fx-zone.sea-lite .empty-state, .fx-zone.sea-lite .dept-tabs, .fx-zone.sea-lite .shop-bar.is-stuck { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--glass-lite); }
+.fx-zone { --glass-lite: rgba(255, 255, 255, .92); }
+html[data-theme="dark"] .fx-zone { --glass-lite: rgba(22, 58, 64, .94); }
 .sea-zone.sea-lite .sea-rays, .sea-zone.sea-lite .sea-caustics span + span, .sea-zone.sea-lite .sea-fish-4, .sea-zone.sea-lite .sea-fish-5, .sea-zone.sea-lite .sea-fish-6,
 .sea-zone.sea-lite .sea-bubbles i:nth-child(2n) { display: none; }
 
@@ -234,25 +234,78 @@ html[data-theme="dark"] .sea-zone { --glass-lite: rgba(22, 58, 64, .92); }
 @keyframes sea-tail { from { transform: scaleY(.8) skewY(-8deg); } to { transform: scaleY(1.1) skewY(8deg); } }
 @keyframes sea-bubble { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: .9; } 60% { transform: translate(8px, -110px); } 100% { transform: translate(-4px, -190px); opacity: 0; } }
 /* frosted glass: the water shows softly through cards and controls; photos stay solid */
-.sea-zone { --glass: rgba(255, 255, 255, .74); --glass-soft: rgba(255, 255, 255, .6); --glass-edge: rgba(255, 255, 255, .6); --glass-muted: #3d5551; }
-html[data-theme="dark"] .sea-zone { --glass: rgba(22, 58, 64, .66); --glass-soft: rgba(22, 58, 64, .55); --glass-edge: rgba(173, 234, 240, .16); --glass-muted: #b4cfca; }
-.sea-zone .card, .sea-zone .chip:not([aria-pressed="true"]), .sea-zone .pop-btn, .sea-zone .field input, .sea-zone .field select, .sea-zone .catalog-note, .sea-zone .empty-state {
+.fx-zone { --glass: rgba(255, 255, 255, .74); --glass-soft: rgba(255, 255, 255, .6); --glass-edge: rgba(255, 255, 255, .6); --glass-muted: #3d5551; }
+html[data-theme="dark"] .fx-zone { --glass: rgba(22, 58, 64, .66); --glass-soft: rgba(22, 58, 64, .55); --glass-edge: rgba(173, 234, 240, .16); --glass-muted: #b4cfca; }
+.fx-zone .card, .fx-zone .chip:not([aria-pressed="true"]), .fx-zone .pop-btn, .fx-zone .field input, .fx-zone .field select, .fx-zone .catalog-note, .fx-zone .empty-state, .fx-zone .dept-tabs {
   background-color: var(--glass); -webkit-backdrop-filter: blur(14px) saturate(1.35); backdrop-filter: blur(14px) saturate(1.35); }
-.sea-zone .card { border: 1px solid var(--glass-edge); }
-.sea-zone .chip:not([aria-pressed="true"]), .sea-zone .pop-btn, .sea-zone .field input, .sea-zone .field select { background-color: var(--glass-soft); }
-.sea-zone .card-meta, .sea-zone .catalog-note { color: var(--glass-muted); }
+.fx-zone .card { border: 1px solid var(--glass-edge); }
+.fx-zone .chip:not([aria-pressed="true"]), .fx-zone .pop-btn, .fx-zone .field input, .fx-zone .field select { background-color: var(--glass-soft); }
+.fx-zone .card-meta, .fx-zone .catalog-note { color: var(--glass-muted); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .sea-zone .card, .sea-zone .catalog-note, .sea-zone .empty-state { background-color: var(--surface); }
+  .fx-zone .card, .fx-zone .catalog-note, .fx-zone .empty-state { background-color: var(--surface); }
 }
 
 /* cards float up into place as they come into view */
-.sea-zone .card.sea-rise { opacity: 0; transform: translateY(34px); }
-.sea-zone .card.sea-rise.is-up { opacity: 1; transform: none; transition: opacity .7s ease-out var(--rise-delay, 0s), transform .8s cubic-bezier(.2, .8, .25, 1) var(--rise-delay, 0s); }
+.fx-zone .card.sea-rise { opacity: 0; transform: translateY(34px); }
+.fx-zone .card.sea-rise.is-up { opacity: 1; transform: none; transition: opacity .7s ease-out var(--rise-delay, 0s), transform .8s cubic-bezier(.2, .8, .25, 1) var(--rise-delay, 0s); }
 
 /* ripple where you tap the water */
 .sea-ripple { position: absolute; width: 180px; height: 180px; margin: -90px 0 0 -90px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .8); box-shadow: 0 0 0 1px rgba(8, 126, 132, .15), inset 0 0 18px rgba(255, 255, 255, .35); transform: scale(0); animation: sea-ripple 1.1s ease-out forwards; }
 .sea-ripple + .sea-ripple { animation-delay: .18s; }
 @keyframes sea-ripple { 0% { transform: scale(.05); opacity: 1; } 100% { transform: scale(1.4); opacity: 0; } }
+
+/* ---------- Clothing & Accessories: "sand to street" — warm linen, palm-leaf shadows ---------- */
+.street-zone { --street-1: #fbf5ea; --street-2: #f6ecdb; --street-3: #f1e4cf; --shade: rgba(74, 62, 38, .17); --glow: rgba(255, 214, 140, .38);
+  position: relative; isolation: isolate; padding-bottom: 24px;
+  background:
+    repeating-linear-gradient(0deg, rgba(120, 96, 60, .028) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(120, 96, 60, .022) 0 1px, transparent 1px 5px),
+    linear-gradient(to bottom, var(--paper) 0, var(--street-1) 160px, var(--street-2) 45%, var(--street-3) 100%); }
+html[data-theme="dark"] .street-zone { --street-1: #10313a; --street-2: #0e2b33; --street-3: #0b252c; --shade: rgba(0, 0, 0, .42); --glow: rgba(173, 234, 240, .1);
+  background:
+    repeating-linear-gradient(0deg, rgba(173, 234, 240, .018) 0 1px, transparent 1px 4px),
+    linear-gradient(to bottom, var(--paper) 0, var(--street-1) 160px, var(--street-2) 45%, var(--street-3) 100%); }
+.street-zone > .collection { position: relative; z-index: 1; padding-top: clamp(24px, 4vw, 40px); }
+.street { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.street-glow { position: absolute; top: -120px; right: -10%; width: 70%; height: 700px; background: radial-gradient(closest-side, var(--glow), transparent); }
+.frond { position: absolute; width: clamp(340px, 50vw, 760px); color: var(--shade); filter: blur(4px); transform-origin: 0% 50%; animation: street-sway 9s ease-in-out infinite alternate; }
+.frond svg { display: block; width: 100%; height: auto; }
+.f1 { top: 40px; left: -8%; transform: rotate(14deg); }
+.f2 { top: 22%; right: -12%; transform-origin: 100% 50%; animation-duration: 11s; animation-delay: -3s; }
+.f2 svg, .f4 svg { transform: scaleX(-1); }
+.f3 { top: 46%; left: -14%; animation-duration: 12s; animation-delay: -6s; }
+.f4 { top: 68%; right: -10%; transform-origin: 100% 50%; animation-duration: 10s; animation-delay: -2s; }
+.f5 { top: 88%; left: -6%; animation-duration: 13s; animation-delay: -8s; }
+.street-zone:not(.is-on) .frond { animation-play-state: paused; }
+.street-zone.sea-lite .frond { animation: none; filter: none; }
+.street-zone.sea-lite .f3, .street-zone.sea-lite .f5 { display: none; }
+@keyframes street-sway { from { rotate: -3deg; } to { rotate: 3deg; } }
+.f2, .f4 { animation-name: street-sway-r; }
+@keyframes street-sway-r { from { rotate: 3deg; } to { rotate: -3deg; } }
+
+/* category picture tiles */
+.filters.cat-tiles { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; margin: 0 0 18px; flex-wrap: nowrap; }
+.tile { position: relative; display: grid; grid-template-rows: auto auto; justify-items: center; gap: 4px; padding: 8px 8px 10px; border: 1.5px solid var(--glass-edge, var(--border-soft)); border-radius: 18px;
+  background: var(--glass, var(--surface)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--ink); text-align: center; transition: transform .2s, border-color .2s, box-shadow .2s; }
+.tile:hover { transform: translateY(-3px); border-color: var(--teal); box-shadow: var(--shadow); }
+.tile[aria-pressed="true"] { border-color: var(--teal); box-shadow: 0 0 0 2px var(--teal); }
+.tile-img { width: 100%; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--sand); }
+.tile-img img { width: 100%; height: 100%; object-fit: cover; }
+.tile-label { font-weight: 700; font-size: 14px; line-height: 1.25; }
+.tile-count { font-size: 12px; color: var(--glass-muted, var(--muted)); }
+.tile-new .tile-label::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--heart); vertical-align: 2px; }
+.street-zone.sea-lite .tile { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-lite); }
+.card-new { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--heart); }
+
+/* the search / filter bar pins under the header while you scroll */
+.bar-sentinel { height: 1px; margin-bottom: -1px; }
+.shop-bar { position: sticky; top: var(--header-h, 70px); z-index: 30; transition: box-shadow .2s, background-color .2s; }
+.shop-bar .bar-dept, .shop-bar .bar-search { display: none; }
+.shop-bar.is-stuck { margin-left: calc(-1 * min(var(--pad), 24px)); margin-right: calc(-1 * min(var(--pad), 24px)); padding: 10px min(var(--pad), 24px); border-radius: 0 0 20px 20px;
+  background: var(--glass, var(--surface)); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); box-shadow: 0 10px 24px rgba(18, 61, 61, .14); }
+.shop-bar.is-stuck .bar-dept { display: flex; }
+.shop-bar.is-stuck .field-search { flex: 1 1 200px; }
+.bar-search svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 
 /* text that sits on deep water */
 .sea-zone .load-more .small { color: #e6f7f5; }
@@ -641,6 +694,22 @@ html[data-theme="dark"] .wish-toggle[aria-pressed="true"] { color: #d6336c; }
   .wish-toggle svg { width: 18px; height: 18px; }
   .card-ai { top: 36px; left: 8px; font-size: 11px; padding: 3px 9px; }
   .mm-sub { grid-template-columns: 1fr; }
+  .filters.cat-tiles { display: flex; flex-wrap: nowrap; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin-left: calc(-1 * var(--pad)); margin-right: calc(-1 * var(--pad)); padding: 2px var(--pad) 6px; scrollbar-width: none; }
+  .filters.cat-tiles::-webkit-scrollbar { display: none; }
+  .tile { flex: 0 0 104px; scroll-snap-align: start; padding: 6px 6px 8px; }
+  .tile-label { font-size: 13px; }
+  .shop-bar.is-stuck { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) 48px; gap: 8px; padding: 8px var(--pad); margin-left: calc(-1 * var(--pad)); margin-right: calc(-1 * var(--pad)); }
+  .shop-bar.is-stuck .toolbar, .shop-bar.is-stuck .toolbar-end { display: contents; }
+  .shop-bar.is-stuck .bar-dept { order: 1; }
+  .shop-bar.is-stuck .field-inline { display: none; }
+  .shop-bar.is-stuck .bar-dept select { width: 100%; padding-right: 26px; }
+  .shop-bar.is-stuck .pop-wrap:has([data-pop-btn="avail"]) { display: none; }
+  .shop-bar.is-stuck .pop-wrap:has([data-pop-btn="size"]) { order: 2; }
+  .shop-bar.is-stuck .pop-right { order: 3; }
+  .shop-bar.is-stuck .bar-search { display: inline-flex; order: 4; width: 48px; padding: 0; justify-content: center; }
+  .shop-bar.is-stuck .field-search { display: none; order: 5; grid-column: 1 / -1; }
+  .shop-bar.is-stuck.search-open .field-search { display: flex; }
+  .shop-bar.is-stuck .pop-btn { min-height: 42px; }
   .field select { width: 100%; padding-left: 14px; padding-right: 30px; font-size: 15px; text-overflow: ellipsis; }
   .dept-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
   .dept-tab { padding: 8px 4px; font-size: 14px; }
@@ -667,5 +736,5 @@ html[data-theme="dark"] .wish-toggle[aria-pressed="true"] { color: #d6336c; }
   .sea-wave, .sea-word span, .sea-float, .sea-caustics span, .sea-rays::before, .sea-fish *, .sea-bubbles i, .weed { animation: none; }
   .sea-fish, .sea-bubbles, .sea-ripple { display: none; }
   .weed { animation: none; }
-  .sea-zone .card.sea-rise { opacity: 1; transform: none; }
+  .fx-zone .card.sea-rise { opacity: 1; transform: none; }
 }

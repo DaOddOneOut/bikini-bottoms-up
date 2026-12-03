@@ -22,5 +22,7 @@ window.BBU_CONFIG = {
   currency: "GYD",
   whatsappNumber: "5926797322",
   inventoryCsvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vRQcU3PvCXEUbv-Yi4khkzj5_GMXjIpwuk9dE8zGh9kmTDtgNV2Ks4_ZOIZ_tpHPqYx8508OeI42rI5/pub?gid=765979781&single=true&output=csv",
-  checkoutMode: "demo"
+  checkoutMode: "demo",
+  // Clothing & Accessories: how many of the most recently added pieces show "New in"
+  newInCount: 30
 };

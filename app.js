@@ -248,6 +248,7 @@
       quickAddHtml(p) +
       "</div>" +
       '<div class="card-body">' +
+        (isNew(p) ? '<p class="card-new">New in</p>' : "") +
         (showBrand(p) ? '<p class="card-brand">' + esc(p.brand) + "</p>" : "") +
         "<h3>" + esc(p.name) + "</h3>" +
         '<p class="card-price' + (hasPrice(p) ? "" : " tbc") + '">' + esc(priceText(p)) + "</p>" +
@@ -257,8 +258,49 @@
       "</div></article>";
   }
 
+  // "New in": the most recently added Clothing & Accessories pieces (catalog order; set the count in config.js)
+  var newIds = {};
+  function computeNew() {
+    newIds = {};
+    if (PAGE !== "shop") return;
+    var n = Number(CONFIG.newInCount) || 30;
+    productsFor("shop").slice().sort(byArrival).slice(0, n)
+      .forEach(function (p) { newIds[p.id] = true; });
+  }
+  function isNew(p) { return !!newIds[p.id]; }
+  // newest first: the arrival date at the start of most IDs (e.g. 20261118-WA0044), then catalog order
+  function arrival(p) { var m = /^(\d{8})-/.exec(p.id); return m ? Number(m[1]) : 0; }
+  function byArrival(a, b) { return arrival(b) - arrival(a) || ORDER[b.id] - ORDER[a.id]; }
+  function tileImage(list, skip) {
+    var pick = list.slice().sort(byArrival).filter(function (p) { return canBuy(p) && p.images && p.images[0] && !skip[p.id]; })[0] || list[0];
+    if (pick) skip[pick.id] = true;
+    return pick && pick.images[0] ? pick.images[0].src : "";
+  }
+  function renderTiles(items) {
+    var cats = categoriesFor(PAGE).filter(function (c) { return items.some(function (p) { return p.category === c.id; }); });
+    var fresh = items.filter(isNew), used = {};
+    var tiles = [{ id: "all", label: "All items", list: items }]
+      .concat(fresh.length ? [{ id: "new", label: "New in", list: fresh }] : [])
+      .concat(cats.map(function (c) { return { id: c.id, label: c.label, list: items.filter(function (p) { return p.category === c.id; }) }; }));
+    if (!tiles.some(function (t) { return t.id === currentFilter; })) currentFilter = "all";
+    // choose pictures for the specific tiles first, so "All items" gets a different one
+    var imgs = {};
+    tiles.slice(1).forEach(function (t) { imgs[t.id] = tileImage(t.list, used); });
+    imgs.all = tileImage(items, used);
+    filtersEl.innerHTML = tiles.map(function (t) {
+      return '<button type="button" class="tile' + (t.id === "new" ? " tile-new" : "") + '" data-filter="' + esc(t.id) + '" aria-pressed="' + (t.id === currentFilter) + '">' +
+        '<span class="tile-img">' + (imgs[t.id] ? '<img src="' + esc(imgs[t.id]) + '" alt="" loading="lazy" decoding="async" width="300" height="300">' : "") + "</span>" +
+        '<span class="tile-label">' + esc(t.label) + '</span><span class="tile-count" aria-hidden="true">' + t.list.length + '</span><span class="visually-hidden"> (' + t.list.length + ")</span></button>";
+    }).join("");
+  }
   function renderFilters(items) {
     if (!filtersEl) return;
+    if (PAGE === "shop") {
+      if (!items.length) { filtersEl.hidden = true; filtersEl.innerHTML = ""; return; }
+      filtersEl.hidden = false;
+      renderTiles(items);
+      return;
+    }
     var cats = categoriesFor(PAGE).filter(function (c) {
       return items.some(function (p) { return p.category === c.id; });
     });
@@ -345,7 +387,7 @@
       if (alpha) { var c = a.name.localeCompare(b.name, "en", { sensitivity: "base" }); return (sortMode === "za" ? -c : c) || ORDER[a.id] - ORDER[b.id]; }
       var d = buyable(a) - buyable(b);
       if (d) return d;
-      if (sortMode === "newest") return ORDER[b.id] - ORDER[a.id];
+      if (sortMode === "newest" || (sortMode === "featured" && currentFilter === "new")) return byArrival(a, b);
       if (sortMode === "price-asc" || sortMode === "price-desc") {
         var pa = hasPrice(a) ? a.price : Infinity, pb = hasPrice(b) ? b.price : Infinity;
         if (pa !== pb) return sortMode === "price-asc" ? pa - pb : (pb === Infinity ? -1 : pa === Infinity ? 1 : pb - pa);
@@ -434,6 +476,11 @@
     var tabs = [{ id: "all", label: "All", n: items.length }].concat(present.map(function (d) {
       return { id: d.id, label: d.label, n: items.filter(function (p) { return deptKey(p) === d.id; }).length };
     }));
+    var deptSel = $("[data-dept-select]");
+    if (deptSel) {
+      $$("option", deptSel).forEach(function (o) { o.hidden = !tabs.some(function (t) { return t.id === o.value; }); });
+      deptSel.value = currentDept;
+    }
     deptsEl.innerHTML = tabs.map(function (t) {
       return '<button type="button" class="dept-tab" data-dept="' + t.id + '" aria-pressed="' + (t.id === currentDept) + '">' + esc(t.label) +
         '<span class="chip-count" aria-hidden="true">' + t.n + '</span><span class="visually-hidden"> (' + t.n + ")</span></button>";
@@ -449,6 +496,7 @@
 
   function renderProducts() {
     if (!grid) return;
+    computeNew();
     var all = productsFor(PAGE);
     renderDepts(all);
     updateNavCurrent();
@@ -464,7 +512,7 @@
     }
     grid.hidden = false;
     if (emptyEl) emptyEl.hidden = true;
-    var inCat = items.filter(function (p) { return currentFilter === "all" || p.category === currentFilter; });
+    var inCat = items.filter(function (p) { return currentFilter === "all" || (currentFilter === "new" ? isNew(p) : p.category === currentFilter); });
     var base = inCat.filter(matchesSearch);
     renderToolbar(base);
     var matched = sortItems(base.filter(function (p) { return matchesAvail(p) && matchesSize(p); }));
@@ -510,6 +558,14 @@
     renderProducts();
     var again = $('[data-dept="' + currentDept + '"]', deptsEl);
     if (again) again.focus();
+  });
+  var deptSelect = $("[data-dept-select]");
+  if (deptSelect) deptSelect.addEventListener("change", function () {
+    currentDept = deptSelect.value;
+    currentFilter = "all";
+    resetPaging();
+    try { history.replaceState(null, "", currentDept === "all" ? location.pathname + location.search : "#" + currentDept); } catch (err) { /* ignore */ }
+    renderProducts();
   });
   if (PAGE === "shop") window.addEventListener("hashchange", function () {
     if (/^#cat-/.test(location.hash)) return;   // handled by the category-link listener
@@ -1028,7 +1084,7 @@
   /* ---------- category links (#cat-bikini, shop.html#cat-shoes) ---------- */
   function applyHashCategory() {
     var m = (location.hash || "").match(/^#cat-([\w-]+)$/);
-    if (!m || !categoriesFor(PAGE).some(function (c) { return c.id === m[1]; })) return false;
+    if (!m || !(categoriesFor(PAGE).some(function (c) { return c.id === m[1]; }) || (PAGE === "shop" && m[1] === "new"))) return false;
     currentFilter = m[1];
     if (PAGE === "shop") currentDept = "all";
     return true;
@@ -1222,14 +1278,17 @@
   updateWishUi();
   if (status) { var n0 = productsFor("shop").length; status.textContent = n0 ? plural(n0, "piece") + " in store" : "Arriving soon"; }
   fetchSheet();
-  /* ---------- swimwear "dive": animate only while on screen; sun rays drift slower than the page ---------- */
+  /* ---------- page backdrops: the Swimwear "dive" and the Clothing "sand to street" ----------
+     Shared: frosted-glass cards, cards rising into view, a lighter version for slow phones,
+     animations only while on screen. Water-only: the waterline, sun-ray drift and tap ripples. */
   (function () {
-    var zone = $("[data-sea]");
+    var zone = $("[data-sea]") || $("[data-street]");
     if (!zone) return;
+    var isSea = zone.hasAttribute("data-sea");
     var visible = false, frame = 0;
     function update() { frame = 0; zone.style.setProperty("--sea-y", Math.round(Math.max(0, -zone.getBoundingClientRect().top)) + "px"); }
     // waterline sits just under the section heading, whatever the screen size
-    var head = $(".section-top", zone);
+    var head = isSea ? $(".section-top", zone) : null;
     function placeWaterline() {
       if (!head) return;
       var y = head.getBoundingClientRect().bottom - zone.getBoundingClientRect().top + 30;
@@ -1283,7 +1342,7 @@
     }
 
     // a ripple where you tap open water (not on a card, button or field)
-    if (!reduceMotion) zone.addEventListener("click", function (e) {
+    if (isSea && !reduceMotion) zone.addEventListener("click", function (e) {
       if (e.target.closest("a, button, input, select, label, .card, .pop, .active-filters, .filters, .browse-bar, .catalog-note, .empty-state")) return;
       var box = zone.getBoundingClientRect(), sea = $(".sea", zone);
       for (var k = 0; k < 2; k++) {
@@ -1304,6 +1363,30 @@
       seaObserver.observe(zone);
     } else { visible = true; zone.classList.add("is-on"); }
     if (!reduceMotion) window.addEventListener("scroll", function () { if (visible && !frame) frame = requestAnimationFrame(update); }, { passive: true });
+  })();
+
+  (function () {
+    var bar = $(".shop-bar"), sentinel = $("[data-bar-sentinel]"), header = $(".site-header");
+    if (!bar || !sentinel || !header) return;
+    function setTop() { document.documentElement.style.setProperty("--header-h", Math.round(header.getBoundingClientRect().height) + "px"); }
+    setTop();
+    window.addEventListener("resize", setTop);
+    if ("IntersectionObserver" in window) {
+      var stuckObserver = new IntersectionObserver(function (entries) {
+        var e = entries[0];
+        var stuck = !e.isIntersecting && e.boundingClientRect.top < header.getBoundingClientRect().bottom;
+        bar.classList.toggle("is-stuck", stuck);
+        if (!stuck) bar.classList.remove("search-open");
+      }, { rootMargin: "-" + Math.round(header.getBoundingClientRect().height + 1) + "px 0px 0px 0px" });
+      stuckObserver.observe(sentinel);
+    }
+    var sb = $("[data-bar-search]");
+    if (sb) sb.addEventListener("click", function () {
+      var open = !bar.classList.contains("search-open");
+      bar.classList.toggle("search-open", open);
+      sb.setAttribute("aria-expanded", String(open));
+      if (open && searchEl) searchEl.focus();
+    });
   })();
 
   if (catOnLoad || (PAGE === "shop" && currentDept !== "all")) {
