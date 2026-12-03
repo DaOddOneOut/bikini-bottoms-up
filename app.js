@@ -1228,6 +1228,15 @@
     if (!zone) return;
     var visible = false, frame = 0;
     function update() { frame = 0; zone.style.setProperty("--sea-y", Math.round(Math.max(0, -zone.getBoundingClientRect().top)) + "px"); }
+    // waterline sits just under the section heading, whatever the screen size
+    var head = $(".section-top", zone);
+    function placeWaterline() {
+      if (!head) return;
+      var y = head.getBoundingClientRect().bottom - zone.getBoundingClientRect().top + 30;
+      zone.style.setProperty("--wl", Math.round(y) + "px");
+    }
+    placeWaterline();
+    window.addEventListener("resize", placeWaterline);
     if ("IntersectionObserver" in window) {
       var seaObserver = new IntersectionObserver(function (entries) {
         visible = entries[0].isIntersecting;
