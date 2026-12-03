@@ -204,6 +204,27 @@ html:not([data-theme="dark"]) .sea-caustics { mix-blend-mode: normal; opacity: .
 @keyframes sea-wiggle-flip { from { transform: scaleX(-1) translateY(-3px) rotate(-3deg); } to { transform: scaleX(-1) translateY(3px) rotate(3deg); } }
 @keyframes sea-tail { from { transform: scaleY(.8) skewY(-8deg); } to { transform: scaleY(1.1) skewY(8deg); } }
 @keyframes sea-bubble { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: .9; } 60% { transform: translate(8px, -110px); } 100% { transform: translate(-4px, -190px); opacity: 0; } }
+/* frosted glass: the water shows softly through cards and controls; photos stay solid */
+.sea-zone { --glass: rgba(255, 255, 255, .74); --glass-soft: rgba(255, 255, 255, .6); --glass-edge: rgba(255, 255, 255, .6); --glass-muted: #3d5551; }
+html[data-theme="dark"] .sea-zone { --glass: rgba(22, 58, 64, .66); --glass-soft: rgba(22, 58, 64, .55); --glass-edge: rgba(173, 234, 240, .16); --glass-muted: #b4cfca; }
+.sea-zone .card, .sea-zone .chip:not([aria-pressed="true"]), .sea-zone .pop-btn, .sea-zone .field input, .sea-zone .field select, .sea-zone .catalog-note, .sea-zone .empty-state {
+  background-color: var(--glass); -webkit-backdrop-filter: blur(14px) saturate(1.35); backdrop-filter: blur(14px) saturate(1.35); }
+.sea-zone .card { border: 1px solid var(--glass-edge); }
+.sea-zone .chip:not([aria-pressed="true"]), .sea-zone .pop-btn, .sea-zone .field input, .sea-zone .field select { background-color: var(--glass-soft); }
+.sea-zone .card-meta, .sea-zone .catalog-note { color: var(--glass-muted); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .sea-zone .card, .sea-zone .catalog-note, .sea-zone .empty-state { background-color: var(--surface); }
+}
+
+/* cards float up into place as they come into view */
+.sea-zone .card.sea-rise { opacity: 0; transform: translateY(34px); }
+.sea-zone .card.sea-rise.is-up { opacity: 1; transform: none; transition: opacity .7s ease-out var(--rise-delay, 0s), transform .8s cubic-bezier(.2, .8, .25, 1) var(--rise-delay, 0s); }
+
+/* ripple where you tap the water */
+.sea-ripple { position: absolute; width: 180px; height: 180px; margin: -90px 0 0 -90px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .8); box-shadow: 0 0 0 1px rgba(8, 126, 132, .15), inset 0 0 18px rgba(255, 255, 255, .35); transform: scale(0); animation: sea-ripple 1.1s ease-out forwards; }
+.sea-ripple + .sea-ripple { animation-delay: .18s; }
+@keyframes sea-ripple { 0% { transform: scale(.05); opacity: 1; } 100% { transform: scale(1.4); opacity: 0; } }
+
 /* text that sits on deep water */
 .sea-zone .load-more .small { color: #e6f7f5; }
 .sea-zone .load-more .button-ghost { color: #fff; border-color: rgba(255, 255, 255, .75); }
@@ -615,5 +636,6 @@ html[data-theme="dark"] .wish-toggle[aria-pressed="true"] { color: #d6336c; }
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
   .card-media:hover img { transform: none; }
   .sea-wave, .sea-word span, .sea-float, .sea-caustics span, .sea-rays::before, .sea-fish *, .sea-bubbles i { animation: none; }
-  .sea-fish, .sea-bubbles { display: none; }
+  .sea-fish, .sea-bubbles, .sea-ripple { display: none; }
+  .sea-zone .card.sea-rise { opacity: 1; transform: none; }
 }

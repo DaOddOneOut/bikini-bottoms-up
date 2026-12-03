@@ -1237,6 +1237,43 @@
     }
     placeWaterline();
     window.addEventListener("resize", placeWaterline);
+
+    // cards rise into place the first time they scroll into view
+    var seaGrid = $("[data-products]", zone);
+    if (seaGrid && !reduceMotion && "IntersectionObserver" in window) {
+      var riseObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          en.target.classList.add("is-up");
+          riseObserver.unobserve(en.target);
+        });
+      }, { rootMargin: "0px 0px -6% 0px" });
+      var prepareCards = function () {
+        var perRow = Math.max(1, Math.round(seaGrid.clientWidth / 240));
+        $$(".card:not(.sea-rise)", seaGrid).forEach(function (card, i) {
+          card.classList.add("sea-rise");
+          card.style.setProperty("--rise-delay", (i % perRow) * 0.07 + "s");
+          riseObserver.observe(card);
+        });
+      };
+      prepareCards();
+      var gridWatcher = new MutationObserver(prepareCards);
+      gridWatcher.observe(seaGrid, { childList: true });
+    }
+
+    // a ripple where you tap open water (not on a card, button or field)
+    if (!reduceMotion) zone.addEventListener("click", function (e) {
+      if (e.target.closest("a, button, input, select, label, .card, .pop, .active-filters, .filters, .browse-bar, .catalog-note, .empty-state")) return;
+      var box = zone.getBoundingClientRect(), sea = $(".sea", zone);
+      for (var k = 0; k < 2; k++) {
+        var ring = document.createElement("span");
+        ring.className = "sea-ripple";
+        ring.style.left = (e.clientX - box.left) + "px";
+        ring.style.top = (e.clientY - box.top) + "px";
+        sea.appendChild(ring);
+        setTimeout(function (r) { r.remove(); }, 1500, ring);
+      }
+    });
     if ("IntersectionObserver" in window) {
       var seaObserver = new IntersectionObserver(function (entries) {
         visible = entries[0].isIntersecting;
