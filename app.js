@@ -762,7 +762,6 @@
 
   /* ---------- size help: garment measurements from the owner's Measurements tab ----------
      Only numbers the owner typed in are shown. Nothing is estimated. */
-  var MEAS = {};                                           // lower-case id → { rows: [...], notes: [...] }
   var MEAS_COLS = [
     { key: "bust / chest (in)", label: "Bust / chest" },
     { key: "waist (in)", label: "Waist" },
@@ -770,7 +769,24 @@
     { key: "length (in)", label: "Length" },
     { key: "inseam (in)", label: "Inseam" }
   ];
-  function measFor(p) { return MEAS[String(p.id).toLowerCase()] || null; }
+  function measFor(p) { return p.sizeChart || null; }
+  // "Size chart (auto)" column: rows joined by ";", each "size|bust|waist|hips|length|inseam|fit note".
+  function parseSizeChart(v) {
+    var m = { rows: [], notes: [] };
+    String(v || "").split(";").forEach(function (line) {
+      var f = line.split("|").map(function (x) { return x.trim(); });
+      if (!f[0]) return;
+      var row = { size: f[0] }, any = false;
+      MEAS_COLS.forEach(function (c, i) {
+        var n = String(f[i + 1] || "").replace(/\s*(in|")$/i, "");
+        if (/^\d+(\.\d+)?$/.test(n)) { row[c.key] = n; any = true; }
+      });
+      if (any) m.rows.push(row);
+      var note = f[6] || "";
+      if (note && m.notes.indexOf(note) === -1) m.notes.push(note);
+    });
+    return m.rows.length || m.notes.length ? m : null;
+  }
   function fitAskLink(p) {
     return whatsappLink("Hi Bikini Bottoms Up! I have a question about the fit of the " + p.name + ". (Item ID: " + p.id + ")");
   }
@@ -779,7 +795,7 @@
     var m = measFor(p), html = "";
     if (m && m.rows.length) {
       var cols = MEAS_COLS.filter(function (c) { return m.rows.some(function (r) { return r[c.key]; }); });
-      html += '<div class="size-chart"><p class="size-chart-title">Garment measurements <span>(inches, measured flat and doubled)</span></p>' +
+      html += '<div class="size-chart"><p class="size-chart-title">Garment measurements <span>(inches, garment laid flat)</span></p>' +
         '<div class="size-chart-scroll"><table><thead><tr><th scope="col">Size</th>' +
         cols.map(function (c) { return '<th scope="col">' + esc(c.label) + "</th>"; }).join("") + "</tr></thead><tbody>" +
         m.rows.map(function (r) {
@@ -1346,6 +1362,7 @@
       if ((v = get(r, "label"))) p.tag = v;
       if ((v = get(r, "note")) !== undefined) { if (v) p.note = v; else delete p.note; }
       if ((v = get(r, "description")) !== undefined) p.description = v || null;
+      if ((v = get(r, "size chart (auto)")) !== undefined) { var sc = parseSizeChart(v); if (sc) p.sizeChart = sc; else delete p.sizeChart; }
       out.push(p);
     });
     return out;
@@ -1396,52 +1413,6 @@
       .catch(function (err) { if (timer) clearTimeout(timer); if (window.console) console.warn("Inventory sheet not loaded; using built-in catalog.", err && err.message); });
   }
 
-  /* Measurements tab (published as CSV) → size charts in the product view. Optional: if it's
-     missing or unpublished, items simply show "How to measure" and "Ask us about fit". */
-  var MEAS_URL = String(CONFIG.measurementsCsvUrl || "").trim();
-  var MEAS_CACHE = "bbu-meas-cache-v1";
-  function useMeasurements(text) {
-    var rows = parseCsv(String(text || "").replace(/^﻿/, ""));
-    if (rows.length < 2) return false;
-    var head = rows[0].map(function (h) { return h.trim().toLowerCase(); });
-    var iId = head.indexOf("id"), iSize = head.indexOf("size"), iNote = head.indexOf("fit note");
-    if (iId === -1 || iSize === -1) return false;
-    var out = {};
-    rows.slice(1).forEach(function (r) {
-      var id = String(r[iId] || "").trim().toLowerCase(), size = String(r[iSize] || "").trim();
-      if (!id || !size) return;
-      var row = { size: size }, any = false;
-      MEAS_COLS.forEach(function (c) {
-        var i = head.indexOf(c.key), v = i === -1 ? "" : String(r[i] || "").trim();
-        if (v && /^\d+(\.\d+)?$/.test(v.replace(/\s*(in|")$/i, ""))) { row[c.key] = v.replace(/\s*(in|")$/i, ""); any = true; }
-      });
-      var note = iNote === -1 ? "" : String(r[iNote] || "").trim();
-      if (!any && !note) return;
-      var m = out[id] || (out[id] = { rows: [], notes: [] });
-      if (any) m.rows.push(row);
-      if (note && m.notes.indexOf(note) === -1) m.notes.push(note);
-    });
-    MEAS = out;
-    return true;
-  }
-  if (MEAS_URL) {
-    try {
-      var mc = JSON.parse(localStorage.getItem(MEAS_CACHE) || "null");
-      if (mc && mc.url === MEAS_URL && Date.now() - mc.t < 7 * 864e5) useMeasurements(mc.csv);
-    } catch (e) { /* ignore a bad cache */ }
-  }
-  function fetchMeasurements() {
-    if (!MEAS_URL || !window.fetch) return;
-    fetch(MEAS_URL, { cache: "no-store" })
-      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
-      .then(function (text) {
-        if (!useMeasurements(text)) return;
-        try { localStorage.setItem(MEAS_CACHE, JSON.stringify({ url: MEAS_URL, t: Date.now(), csv: text })); } catch (e) { /* ignore */ }
-        if (gallery.open && gProduct) renderGallery(false);
-      })
-      .catch(function () { /* size charts are optional */ });
-  }
-
   loadBag();
   saveBag(); // migrates any older bag to the shared key
   loadWish();
@@ -1450,7 +1421,6 @@
   updateWishUi();
   if (status) { var n0 = productsFor("shop").length; status.textContent = n0 ? plural(n0, "piece") + " in store" : "Arriving soon"; }
   fetchSheet();
-  fetchMeasurements();
   /* ---------- page backdrops: the Swimwear "dive" and the Clothing "sand to street" ----------
      Shared: frosted-glass cards, cards rising into view, a lighter version for slow phones,
      animations only while on screen. Water-only: the waterline, sun-ray drift and tap ripples. */
