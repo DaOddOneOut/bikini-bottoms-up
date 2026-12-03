@@ -120,6 +120,144 @@ h1 { font-family: var(--display); font-size: clamp(42px, 6vw, 80px); line-height
 
 /* ---------- collection ---------- */
 .collection { max-width: var(--max); margin: 0 auto; padding: clamp(48px, 7vw, 96px) var(--pad); }
+
+/* ---------- swimwear "dive": a waterline at the top, sunlight on the water, fish, then deeper and darker ---------- */
+.sea-zone {
+  --wl: 260px;                                   /* waterline, set by app.js just under the section heading */
+  --ws: clamp(110px, 19vw, 290px);               /* size of the big sinking word */
+  --sea-top: #b9e8e5; --sea-1: #8fd8d6; --sea-2: #5cc2c2; --sea-3: #2c9fa3; --sea-4: #0f6f77; --sea-5: #0a4d55; --sea-6: #073840;
+  --wave-back: #d3f1ef; --ray: rgba(255, 255, 255, .45); --caustic: .7; --bubble: rgba(255, 255, 255, .65); --word: rgba(8, 126, 132, .1); --word-under: rgba(6, 90, 95, .14);
+  position: relative; isolation: isolate; padding-bottom: 170px;
+  background: linear-gradient(to bottom, var(--paper) 0, var(--paper) calc(var(--wl) + 8px), var(--sea-top) calc(var(--wl) + 8px), var(--sea-top) calc(var(--wl) + 26px), var(--sea-1) calc(var(--wl) + 420px), var(--sea-2) max(calc(var(--wl) + 900px), 30%), var(--sea-3) 50%, var(--sea-4) 71%, var(--sea-5) 87%, var(--sea-6) 100%);
+}
+html[data-theme="dark"] .sea-zone {
+  --sea-top: #1a5f66; --sea-1: #17555c; --sea-2: #134c53; --sea-3: #0f4249; --sea-4: #0b363c; --sea-5: #082b31; --sea-6: #062328;
+  --wave-back: #164c53; --ray: rgba(173, 234, 240, .14); --caustic: .3; --bubble: rgba(173, 234, 240, .45); --word: rgba(173, 234, 240, .08); --word-under: rgba(173, 234, 240, .1);
+}
+.sea-zone > .collection { position: relative; z-index: 1; }
+.sea-zone .section-top { margin-bottom: 76px; }
+.sea { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+
+/* waterline (side view): two drifting wave layers with a glint along the surface */
+.sea-surface { position: absolute; left: 0; right: 0; top: calc(var(--wl) - 22px); height: 44px; }
+.sea-wave { position: absolute; top: 0; left: 0; width: 200%; height: 100%; }
+.sea-wave-back { fill: var(--wave-back); top: -6px; animation: sea-wave 22s linear infinite reverse; }
+.sea-wave-front { fill: var(--sea-top); animation: sea-wave 15s linear infinite; }
+.sea-glint { fill: none; stroke: rgba(255, 255, 255, .85); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+html[data-theme="dark"] .sea-glint { stroke: rgba(173, 234, 240, .45); }
+
+/* the big word, half above the water and half wobbling under it */
+.sea-word { position: absolute; left: 0; right: 0; top: calc(var(--wl) - var(--ws) * .6); height: var(--ws); font: italic 400 var(--ws)/1 var(--display); letter-spacing: -.02em; text-align: center; white-space: nowrap; }
+.sea-word span { position: absolute; inset: 0; color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(to bottom, var(--word) 0, var(--word) 57%, var(--word-under) 66%, var(--word-under) 100%); }
+
+/* things bobbing at the surface */
+.sea-float { position: absolute; animation: sea-bob 5.5s ease-in-out infinite alternate; }
+.sea-float svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 6px rgba(18, 61, 61, .18)); }
+.sea-hibiscus { width: clamp(40px, 4.4vw, 56px); right: 7%; top: calc(var(--wl) - clamp(20px, 2.4vw, 30px)); }
+.sea-leaf { width: clamp(50px, 5.4vw, 76px); left: 5%; top: calc(var(--wl) - 12px); animation-duration: 7s; animation-delay: -2s; }
+
+/* sunlight net on the water (top-down, like a pool floor) */
+.sea-caustics { position: absolute; left: 0; right: 0; top: calc(var(--wl) - 4px); height: min(2400px, 62%); opacity: var(--caustic); mix-blend-mode: soft-light;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 70px, #000 30%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 70px, #000 30%, transparent 100%); }
+.sea-caustics span { position: absolute; top: 0; left: 0; width: calc(100% + 420px); height: calc(100% + 420px); background: url("assets/sea-caustics.webp") 0 0 / 420px 420px repeat; animation: sea-caustic-a 24s linear infinite; }
+.sea-caustics span + span { width: calc(100% + 600px); height: calc(100% + 600px); background-size: 600px 600px; opacity: .65; animation: sea-caustic-b 37s linear infinite; }
+html:not([data-theme="dark"]) .sea-caustics { mix-blend-mode: normal; opacity: .55; }
+
+.sea-rays { position: absolute; top: calc(var(--wl) - 4px); left: -10%; right: -10%; height: min(1300px, 55%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 110px, rgba(0, 0, 0, .55) 50%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 110px, rgba(0, 0, 0, .55) 50%, transparent 100%); }
+.sea-rays::before { content: ""; position: absolute; inset: 0; transform-origin: 50% 0; filter: blur(8px);
+  background:
+    linear-gradient(100deg, transparent 8%, var(--ray) 11%, transparent 15%),
+    linear-gradient(104deg, transparent 30%, var(--ray) 33%, transparent 37%),
+    linear-gradient(98deg, transparent 55%, var(--ray) 58%, transparent 62%),
+    linear-gradient(103deg, transparent 78%, var(--ray) 81%, transparent 85%);
+  animation: sea-sway 16s ease-in-out infinite alternate; }
+
+/* fish gliding past behind the products */
+.sea-fish { position: absolute; left: 0; width: clamp(44px, 5vw, 72px); animation: sea-swim-r 46s linear infinite; }
+.sea-fish > div { animation: sea-wiggle 1.3s ease-in-out infinite alternate; }
+.sea-fish svg { display: block; width: 100%; height: auto; }
+.sea-fish .f-tail { transform-origin: 14px 20px; animation: sea-tail .45s ease-in-out infinite alternate; }
+.sea-fish-1 { top: calc(var(--wl) + 18px); animation-delay: -6s; }
+.sea-fish-2 { top: 47%; width: clamp(38px, 4vw, 58px); animation-name: sea-swim-l; animation-duration: 58s; animation-delay: -30s; }
+.sea-fish-3 { top: 69%; width: clamp(34px, 3.6vw, 52px); animation-duration: 40s; animation-delay: -22s; }
+.sea-fish-2 > div, .sea-fish-4 > div { transform: scaleX(-1); }
+.sea-fish-4 { top: calc(var(--wl) + 150px); width: clamp(32px, 3.4vw, 46px); animation-name: sea-swim-l; animation-duration: 50s; animation-delay: -14s; }
+.sea-fish-5 { top: 34%; width: clamp(30px, 3vw, 42px); animation-duration: 44s; animation-delay: -35s; }
+.sea-fish-6 { top: 84%; width: clamp(40px, 4.2vw, 60px); animation-duration: 62s; animation-delay: -9s; }
+
+.sea-bubbles i { position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); border-radius: 50%; opacity: 0;
+  border: 1.5px solid var(--bubble); background: radial-gradient(circle at 32% 30%, var(--bubble), transparent 62%);
+  animation: sea-bubble var(--w) ease-in var(--d) infinite; }
+.sea-shore { position: absolute; left: 0; bottom: -1px; width: 100%; height: 72px; fill: var(--paper); }
+
+/* seabed: sand, shells, a starfish, coral and swaying seaweed just above the shoreline */
+.sea-zone { --sand: #e6cf9a; --sand-back: #cdb27a; }
+html[data-theme="dark"] .sea-zone { --sand: #4c5f55; --sand-back: #3c5049; }
+.sea-bed { position: absolute; left: 0; right: 0; bottom: 0; height: 210px; }
+.sea-sand { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; }
+.sand-back { fill: var(--sand-back); } .sand-front { fill: var(--sand); }
+.bed-item { position: absolute; bottom: 86px; transform-origin: 50% 100%; }
+.bed-item svg { display: block; width: 100%; height: 100%; }
+.weed { width: 34px; height: var(--h); bottom: 98px; animation: sea-weed 4.5s ease-in-out var(--d, 0s) infinite alternate; }
+.star { width: clamp(30px, 3vw, 42px); height: clamp(30px, 3vw, 42px); bottom: 40px; transform: rotate(-14deg); bottom: 80px; }
+.shell { width: clamp(30px, 3vw, 40px); height: clamp(22px, 2.2vw, 30px); bottom: 76px; }
+.shell-sm { width: 26px; height: 19px; transform: rotate(18deg); bottom: 84px; }
+.coral { width: clamp(44px, 4.4vw, 62px); height: clamp(44px, 4.4vw, 62px); bottom: 102px; }
+.rocks { width: clamp(52px, 5vw, 72px); height: clamp(26px, 2.5vw, 36px); bottom: 88px; }
+html[data-theme="dark"] .bed-item { filter: brightness(.72) saturate(.85); }
+@media (max-width: 560px) { .shell-sm, .rocks { display: none; } .weed { width: 26px; } }
+@keyframes sea-weed { from { transform: rotate(-6deg) skewX(-4deg); } to { transform: rotate(6deg) skewX(4deg); } }
+
+/* lighter version for phones that struggle: no blur, fewer moving parts */
+.sea-zone.sea-lite .card, .sea-zone.sea-lite .chip:not([aria-pressed="true"]), .sea-zone.sea-lite .pop-btn, .sea-zone.sea-lite .field input, .sea-zone.sea-lite .field select,
+.sea-zone.sea-lite .catalog-note, .sea-zone.sea-lite .empty-state { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--glass-lite); }
+.sea-zone { --glass-lite: rgba(255, 255, 255, .9); }
+html[data-theme="dark"] .sea-zone { --glass-lite: rgba(22, 58, 64, .92); }
+.sea-zone.sea-lite .sea-rays, .sea-zone.sea-lite .sea-caustics span + span, .sea-zone.sea-lite .sea-fish-4, .sea-zone.sea-lite .sea-fish-5, .sea-zone.sea-lite .sea-fish-6,
+.sea-zone.sea-lite .sea-bubbles i:nth-child(2n) { display: none; }
+
+.sea-zone:not(.is-on) .sea *, .sea-zone:not(.is-on) .sea *::before { animation-play-state: paused; }
+
+@keyframes sea-wave { to { transform: translateX(-50%); } }
+@keyframes sea-wobble { from { transform: translateX(-6px) skewX(-2deg) scaleY(1.02); } to { transform: translateX(6px) skewX(2deg) scaleY(.98); } }
+@keyframes sea-bob { from { transform: translateY(-4px) rotate(-6deg); } to { transform: translateY(5px) rotate(6deg); } }
+@keyframes sea-caustic-a { to { transform: translate(-420px, -420px); } }
+@keyframes sea-caustic-b { to { transform: translate(0, -600px); } }
+@keyframes sea-sway { from { transform: rotate(-2.5deg) skewX(-3deg); } to { transform: rotate(2.5deg) skewX(3deg); } }
+@keyframes sea-swim-r { from { transform: translateX(-140px); } to { transform: translateX(calc(100vw + 140px)); } }
+@keyframes sea-swim-l { from { transform: translateX(calc(100vw + 140px)); } to { transform: translateX(-140px); } }
+@keyframes sea-wiggle { from { transform: translateY(-3px) rotate(-3deg); } to { transform: translateY(3px) rotate(3deg); } }
+.sea-fish-2 > div, .sea-fish-4 > div { animation-name: sea-wiggle-flip; }
+@keyframes sea-wiggle-flip { from { transform: scaleX(-1) translateY(-3px) rotate(-3deg); } to { transform: scaleX(-1) translateY(3px) rotate(3deg); } }
+@keyframes sea-tail { from { transform: scaleY(.8) skewY(-8deg); } to { transform: scaleY(1.1) skewY(8deg); } }
+@keyframes sea-bubble { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: .9; } 60% { transform: translate(8px, -110px); } 100% { transform: translate(-4px, -190px); opacity: 0; } }
+/* frosted glass: the water shows softly through cards and controls; photos stay solid */
+.sea-zone { --glass: rgba(255, 255, 255, .74); --glass-soft: rgba(255, 255, 255, .6); --glass-edge: rgba(255, 255, 255, .6); --glass-muted: #3d5551; }
+html[data-theme="dark"] .sea-zone { --glass: rgba(22, 58, 64, .66); --glass-soft: rgba(22, 58, 64, .55); --glass-edge: rgba(173, 234, 240, .16); --glass-muted: #b4cfca; }
+.sea-zone .card, .sea-zone .chip:not([aria-pressed="true"]), .sea-zone .pop-btn, .sea-zone .field input, .sea-zone .field select, .sea-zone .catalog-note, .sea-zone .empty-state {
+  background-color: var(--glass); -webkit-backdrop-filter: blur(14px) saturate(1.35); backdrop-filter: blur(14px) saturate(1.35); }
+.sea-zone .card { border: 1px solid var(--glass-edge); }
+.sea-zone .chip:not([aria-pressed="true"]), .sea-zone .pop-btn, .sea-zone .field input, .sea-zone .field select { background-color: var(--glass-soft); }
+.sea-zone .card-meta, .sea-zone .catalog-note { color: var(--glass-muted); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .sea-zone .card, .sea-zone .catalog-note, .sea-zone .empty-state { background-color: var(--surface); }
+}
+
+/* cards float up into place as they come into view */
+.sea-zone .card.sea-rise { opacity: 0; transform: translateY(34px); }
+.sea-zone .card.sea-rise.is-up { opacity: 1; transform: none; transition: opacity .7s ease-out var(--rise-delay, 0s), transform .8s cubic-bezier(.2, .8, .25, 1) var(--rise-delay, 0s); }
+
+/* ripple where you tap the water */
+.sea-ripple { position: absolute; width: 180px; height: 180px; margin: -90px 0 0 -90px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .8); box-shadow: 0 0 0 1px rgba(8, 126, 132, .15), inset 0 0 18px rgba(255, 255, 255, .35); transform: scale(0); animation: sea-ripple 1.1s ease-out forwards; }
+.sea-ripple + .sea-ripple { animation-delay: .18s; }
+@keyframes sea-ripple { 0% { transform: scale(.05); opacity: 1; } 100% { transform: scale(1.4); opacity: 0; } }
+
+/* text that sits on deep water */
+.sea-zone .load-more .small { color: #e6f7f5; }
+.sea-zone .load-more .button-ghost { color: #fff; border-color: rgba(255, 255, 255, .75); }
+.sea-zone .load-more .button-ghost:hover { background: rgba(255, 255, 255, .14); color: #fff; }
 h2 { font-family: var(--display); font-size: clamp(32px, 4vw, 52px); line-height: 1.08; letter-spacing: -.03em; }
 .section-top { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 28px; }
 .section-top > p { max-width: 26em; color: var(--muted); margin: 0; }
@@ -526,4 +664,8 @@ html[data-theme="dark"] .wish-toggle[aria-pressed="true"] { color: #d6336c; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
   .card-media:hover img { transform: none; }
+  .sea-wave, .sea-word span, .sea-float, .sea-caustics span, .sea-rays::before, .sea-fish *, .sea-bubbles i, .weed { animation: none; }
+  .sea-fish, .sea-bubbles, .sea-ripple { display: none; }
+  .weed { animation: none; }
+  .sea-zone .card.sea-rise { opacity: 1; transform: none; }
 }

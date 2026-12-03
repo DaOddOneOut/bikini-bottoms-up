@@ -1222,6 +1222,90 @@
   updateWishUi();
   if (status) { var n0 = productsFor("shop").length; status.textContent = n0 ? plural(n0, "piece") + " in store" : "Arriving soon"; }
   fetchSheet();
+  /* ---------- swimwear "dive": animate only while on screen; sun rays drift slower than the page ---------- */
+  (function () {
+    var zone = $("[data-sea]");
+    if (!zone) return;
+    var visible = false, frame = 0;
+    function update() { frame = 0; zone.style.setProperty("--sea-y", Math.round(Math.max(0, -zone.getBoundingClientRect().top)) + "px"); }
+    // waterline sits just under the section heading, whatever the screen size
+    var head = $(".section-top", zone);
+    function placeWaterline() {
+      if (!head) return;
+      var y = head.getBoundingClientRect().bottom - zone.getBoundingClientRect().top + 30;
+      zone.style.setProperty("--wl", Math.round(y) + "px");
+    }
+    placeWaterline();
+    window.addEventListener("resize", placeWaterline);
+
+    // speed safety net: low-power phones, data-saver mode, or a measured stutter switch to the lighter version
+    var conn = navigator.connection || {};
+    if (conn.saveData || (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2)) zone.classList.add("sea-lite");
+    var probe = { frames: 0, slow: 0, last: 0, done: false, running: false };
+    function measure(now) {
+      if (probe.done || !visible) { probe.running = false; return; }
+      if (probe.last) { probe.frames++; if (now - probe.last > 34) probe.slow++; }
+      probe.last = now;
+      if (probe.frames >= 90) {          // about 1.5 seconds with the section on screen
+        probe.done = true; probe.running = false;
+        if (probe.slow / probe.frames > 0.25) zone.classList.add("sea-lite");
+        return;
+      }
+      requestAnimationFrame(measure);
+    }
+    window.addEventListener("scroll", function () {
+      if (probe.done || probe.running || !visible || zone.classList.contains("sea-lite")) return;
+      probe.running = true; probe.last = 0;
+      requestAnimationFrame(measure);
+    }, { passive: true });
+
+    // cards rise into place the first time they scroll into view
+    var seaGrid = $("[data-products]", zone);
+    if (seaGrid && !reduceMotion && "IntersectionObserver" in window) {
+      var riseObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          en.target.classList.add("is-up");
+          riseObserver.unobserve(en.target);
+        });
+      }, { rootMargin: "0px 0px -6% 0px" });
+      var prepareCards = function () {
+        var perRow = Math.max(1, Math.round(seaGrid.clientWidth / 240));
+        $$(".card:not(.sea-rise)", seaGrid).forEach(function (card, i) {
+          card.classList.add("sea-rise");
+          card.style.setProperty("--rise-delay", (i % perRow) * 0.07 + "s");
+          riseObserver.observe(card);
+        });
+      };
+      prepareCards();
+      var gridWatcher = new MutationObserver(prepareCards);
+      gridWatcher.observe(seaGrid, { childList: true });
+    }
+
+    // a ripple where you tap open water (not on a card, button or field)
+    if (!reduceMotion) zone.addEventListener("click", function (e) {
+      if (e.target.closest("a, button, input, select, label, .card, .pop, .active-filters, .filters, .browse-bar, .catalog-note, .empty-state")) return;
+      var box = zone.getBoundingClientRect(), sea = $(".sea", zone);
+      for (var k = 0; k < 2; k++) {
+        var ring = document.createElement("span");
+        ring.className = "sea-ripple";
+        ring.style.left = (e.clientX - box.left) + "px";
+        ring.style.top = (e.clientY - box.top) + "px";
+        sea.appendChild(ring);
+        setTimeout(function (r) { r.remove(); }, 1500, ring);
+      }
+    });
+    if ("IntersectionObserver" in window) {
+      var seaObserver = new IntersectionObserver(function (entries) {
+        visible = entries[0].isIntersecting;
+        zone.classList.toggle("is-on", visible);
+        if (visible && !reduceMotion) update();
+      });
+      seaObserver.observe(zone);
+    } else { visible = true; zone.classList.add("is-on"); }
+    if (!reduceMotion) window.addEventListener("scroll", function () { if (visible && !frame) frame = requestAnimationFrame(update); }, { passive: true });
+  })();
+
   if (catOnLoad || (PAGE === "shop" && currentDept !== "all")) {
     var sec0 = $("#shop");
     if (sec0) setTimeout(function () { sec0.scrollIntoView({ block: "start" }); }, 0);
