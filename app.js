@@ -1222,6 +1222,23 @@
   updateWishUi();
   if (status) { var n0 = productsFor("shop").length; status.textContent = n0 ? plural(n0, "piece") + " in store" : "Arriving soon"; }
   fetchSheet();
+  /* ---------- swimwear "dive": animate only while on screen; sun rays drift slower than the page ---------- */
+  (function () {
+    var zone = $("[data-sea]");
+    if (!zone) return;
+    var visible = false, frame = 0;
+    function update() { frame = 0; zone.style.setProperty("--sea-y", Math.round(Math.max(0, -zone.getBoundingClientRect().top)) + "px"); }
+    if ("IntersectionObserver" in window) {
+      var seaObserver = new IntersectionObserver(function (entries) {
+        visible = entries[0].isIntersecting;
+        zone.classList.toggle("is-on", visible);
+        if (visible && !reduceMotion) update();
+      });
+      seaObserver.observe(zone);
+    } else { visible = true; zone.classList.add("is-on"); }
+    if (!reduceMotion) window.addEventListener("scroll", function () { if (visible && !frame) frame = requestAnimationFrame(update); }, { passive: true });
+  })();
+
   if (catOnLoad || (PAGE === "shop" && currentDept !== "all")) {
     var sec0 = $("#shop");
     if (sec0) setTimeout(function () { sec0.scrollIntoView({ block: "start" }); }, 0);
