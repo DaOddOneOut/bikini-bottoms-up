@@ -917,10 +917,10 @@
       (p.note ? '<p class="card-note">' + esc(p.note) + "</p>" : "") +
       '<div class="card-controls">' + controlsHtml(p, "gallery") + "</div>" +
       fitHtml(p) +
-      '<div class="share-row"><button type="button" class="pop-btn share-btn" data-share>' +
+      '<div class="pass-on"><button type="button" class="pop-btn pass-btn" data-send-link>' +
         '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>' +
         '<span>Share</span></button>' +
-        '<a class="link-button share-wa" href="' + esc(shareWaLink(p)) + '" target="_blank" rel="noopener">Send on WhatsApp<span class="visually-hidden"> (opens WhatsApp)</span></a></div>' +
+        '<a class="link-button pass-wa" href="' + esc(shareWaLink(p)) + '" target="_blank" rel="noopener">Send on WhatsApp<span class="visually-hidden"> (opens WhatsApp)</span></a></div>' +
       (canBuy(p) && p.soldSizes && p.soldSizes.length && whatsappNumber()
         ? '<div class="notify-sizes"><p class="card-meta">Sold out in ' + esc(p.soldSizes.join(", ")) + ". Want it if it comes back?</p>" + p.soldSizes.map(function (sz) { return notifyHtml(p, sz, "link-notify"); }).join("") + "</div>"
         : "") +
@@ -1042,7 +1042,7 @@
   gallery.addEventListener("click", function (e) {
     if (e.target.closest("[data-close]")) { gallery.close(); return; }
     if (e.target.closest("[data-measure-guide]")) { openMeasure(gProduct); return; }
-    var sh = e.target.closest("[data-share]");
+    var sh = e.target.closest("[data-send-link]");
     if (sh) { shareItem(gProduct, sh); return; }
     var lk = e.target.closest("[data-look]");
     if (lk) {
