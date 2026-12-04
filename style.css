@@ -809,3 +809,13 @@ html[data-theme="dark"] .wish-toggle[aria-pressed="true"] { color: #d6336c; }
 /* ---------- make product photos and videos harder to save (text stays selectable) ---------- */
 img, video { -webkit-user-drag: none; -webkit-touch-callout: none; }
 img { -webkit-user-select: none; user-select: none; }
+
+/* ---------- dark mode: brand card is a calm deep-teal tile, not a bright block ---------- */
+html[data-theme="dark"] .brand-mark { background: radial-gradient(120% 90% at 30% 15%, #24636a 0%, #1a4b51 55%, #143d43 100%); box-shadow: 0 12px 34px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(143, 228, 232, .12); }
+html[data-theme="dark"] .brand-mark-word { color: #e6f3f1; }
+html[data-theme="dark"] .brand-mark-word em { color: #8fd9dd; }
+html[data-theme="dark"] .brand-mark .bubble { border-color: rgba(173, 234, 240, .28); background: radial-gradient(circle at 35% 30%, rgba(173, 234, 240, .16), rgba(173, 234, 240, .03) 70%); }
+html[data-theme="dark"] .brand-mark-tag { background: #d9cf6a; color: #2a2a12; }
+html[data-theme="dark"] .ribbon { background: #16403f; color: #e3d987; border-top: 1px solid rgba(227, 217, 135, .18); border-bottom: 1px solid rgba(227, 217, 135, .18); }
+html[data-theme="dark"] .ribbon i { color: #8fd9dd; }
+html[data-theme="dark"] .hero-art img { filter: brightness(.88) saturate(.85); }
