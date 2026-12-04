@@ -790,3 +790,18 @@ html[data-theme="dark"] .wish-toggle[aria-pressed="true"] { color: #d6336c; }
   .look-list li { flex: 0 0 38%; scroll-snap-align: start; }
 }
 .reduce-motion .look-img img { transition: none; }
+
+/* ---------- low stock, share, recently viewed ---------- */
+.card-low { margin: 0 0 2px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #b54708; }
+[data-theme="dark"] .card-low { color: #f5b46a; }
+.share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 10px 0 2px; }
+.share-row .share-btn { display: inline-flex; align-items: center; gap: 8px; width: auto; min-height: 44px; padding: 0 16px; font-size: 15px; }
+.share-row .share-wa { display: inline-flex; align-items: center; color: var(--teal-deep); font-weight: 700; }
+.recent { margin: 28px 0 0; }
+.recent[hidden] { display: none; }
+.recent-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.recent-head h3 { margin: 0; font-size: 18px; }
+.recent-head .link-button { min-height: 36px; padding: 0; }
+.recent-list { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding-bottom: 6px; }
+.recent-list li { flex: 0 0 clamp(110px, 14vw, 150px); scroll-snap-align: start; }
+@media (max-width: 560px) { .recent-list li { flex-basis: 34%; } }
