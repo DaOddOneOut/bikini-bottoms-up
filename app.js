@@ -59,6 +59,8 @@
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var HEART = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.3 4.5 6.9 4.5c2.1 0 3.6 1.2 5.1 3 1.5-1.8 3-3 5.1-3 3.6 0 5.5 3.5 4.2 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>';
   function isSoldOut(p) { return p.stock === 0; }
+  // Only when the owner typed a Stock number of 1 or 2: never guessed.
+  function lowStock(p) { return typeof p.stock === "number" && p.stock > 0 && p.stock <= 2; }
   // "Notify me": a ready-made WhatsApp message to the owner. There is no automatic alert system.
   function notifyLink(p, size) {
     return whatsappLink("Hi Bikini Bottoms Up! Please let me know if the " + p.name + (size ? " in size " + size : "") + " comes back in stock. (Item ID: " + p.id + ")");
@@ -249,6 +251,7 @@
       "</div>" +
       '<div class="card-body">' +
         (isNew(p) ? '<p class="card-new">New in</p>' : "") +
+        (lowStock(p) ? '<p class="card-low">Only ' + p.stock + " left</p>" : "") +
         (showBrand(p) ? '<p class="card-brand">' + esc(p.brand) + "</p>" : "") +
         "<h3>" + esc(p.name) + "</h3>" +
         '<p class="card-price' + (hasPrice(p) ? "" : " tbc") + '">' + esc(priceText(p)) + "</p>" +
@@ -914,6 +917,10 @@
       (p.note ? '<p class="card-note">' + esc(p.note) + "</p>" : "") +
       '<div class="card-controls">' + controlsHtml(p, "gallery") + "</div>" +
       fitHtml(p) +
+      '<div class="share-row"><button type="button" class="pop-btn share-btn" data-share>' +
+        '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>' +
+        '<span>Share</span></button>' +
+        '<a class="link-button share-wa" href="' + esc(shareWaLink(p)) + '" target="_blank" rel="noopener">Send on WhatsApp<span class="visually-hidden"> (opens WhatsApp)</span></a></div>' +
       (canBuy(p) && p.soldSizes && p.soldSizes.length && whatsappNumber()
         ? '<div class="notify-sizes"><p class="card-meta">Sold out in ' + esc(p.soldSizes.join(", ")) + ". Want it if it comes back?</p>" + p.soldSizes.map(function (sz) { return notifyHtml(p, sz, "link-notify"); }).join("") + "</div>"
         : "") +
@@ -927,9 +934,77 @@
     // preload neighbours for smooth swiping
     [gIndex + 1, gIndex - 1].forEach(function (i) { var x = p.images[(i + n) % n]; if (x) (new Image()).src = x.src; });
   }
+  /* ---------- share a piece: links that open straight to it (page.html#item-ID) ---------- */
+  function itemUrl(p) {
+    var base = location.href.split("#")[0].split("?")[0].replace(/[^/]*$/, "");
+    return base + (p.collection === "shop" ? "shop.html" : "") + "#item-" + encodeURIComponent(p.id);
+  }
+  function shareWaLink(p) {
+    return "https://wa.me/?text=" + encodeURIComponent("Look at this from Bikini Bottoms Up: " + p.name + " " + itemUrl(p));
+  }
+  function shareItem(p, btn) {
+    var url = itemUrl(p);
+    if (navigator.share) {
+      navigator.share({ title: p.name + " | Bikini Bottoms Up", text: p.name, url: url }).catch(function () { /* closed */ });
+      return;
+    }
+    var done = function () {
+      var label = $("span", btn); if (!label) return;
+      label.textContent = "Link copied";
+      announce("Link copied");
+      setTimeout(function () { label.textContent = "Share"; }, 2000);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function () { window.prompt("Copy this link:", url); });
+    else window.prompt("Copy this link:", url);
+  }
+  function itemFromHash() {
+    var m = (location.hash || "").match(/^#item-(.+)$/);
+    if (!m) return null;
+    var id; try { id = decodeURIComponent(m[1]); } catch (e) { id = m[1]; }
+    return byId(id) || null;
+  }
+
+  /* ---------- recently viewed (kept on this device only) ---------- */
+  var RECENT_KEY = "bbu-recent-v1", RECENT_MAX = 12;
+  function recentIds() { try { var a = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function rememberViewed(id) {
+    var a = recentIds().filter(function (x) { return x !== id; });
+    a.unshift(id);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(a.slice(0, RECENT_MAX))); } catch (e) { /* ignore */ }
+  }
+  var recentBox = null;
+  function renderRecent() {
+    var anchor = $("#shop .catalog-note");
+    if (!anchor) return;
+    if (!recentBox) {
+      recentBox = document.createElement("section");
+      recentBox.className = "recent";
+      recentBox.setAttribute("aria-labelledby", "recentTitle");
+      anchor.parentNode.insertBefore(recentBox, anchor);
+      recentBox.addEventListener("click", function (e) {
+        if (e.target.closest("[data-recent-clear]")) {
+          try { localStorage.removeItem(RECENT_KEY); } catch (er) { /* ignore */ }
+          renderRecent(); announce("Recently viewed cleared"); return;
+        }
+        var b = e.target.closest("[data-look]");
+        if (b) openGallery(b.getAttribute("data-look"));
+      });
+    }
+    var items = recentIds().map(byId).filter(Boolean).slice(0, 10);
+    recentBox.hidden = !items.length;
+    recentBox.innerHTML = !items.length ? "" :
+      '<div class="recent-head"><h3 id="recentTitle">Recently viewed</h3><button type="button" class="link-button" data-recent-clear>Clear</button></div>' +
+      '<ul class="look-list recent-list">' + items.map(function (q) {
+        return '<li><button type="button" class="look-item" data-look="' + esc(q.id) + '">' +
+          '<span class="look-img"><img src="' + esc(q.images[0].src) + '" alt="" loading="lazy"></span>' +
+          '<span class="look-name">' + esc(q.name) + '</span><span class="look-price">' + esc(isSoldOut(q) ? "Sold out" : priceText(q)) + "</span></button></li>";
+      }).join("") + "</ul>";
+  }
+
   function openGallery(id) {
     gProduct = byId(id);
     if (!gProduct) return;
+    rememberViewed(gProduct.id);
     gIndex = 0;
     renderGallery(false);
     openDialog(gallery);
@@ -967,11 +1042,13 @@
   gallery.addEventListener("click", function (e) {
     if (e.target.closest("[data-close]")) { gallery.close(); return; }
     if (e.target.closest("[data-measure-guide]")) { openMeasure(gProduct); return; }
+    var sh = e.target.closest("[data-share]");
+    if (sh) { shareItem(gProduct, sh); return; }
     var lk = e.target.closest("[data-look]");
     if (lk) {
       var next = byId(lk.getAttribute("data-look"));
       if (next) {
-        gProduct = next; gIndex = 0; renderGallery(false);
+        gProduct = next; gIndex = 0; rememberViewed(next.id); renderGallery(false);
         var body = $(".sheet-body", gallery); if (body) body.scrollTop = 0;
         $("[data-close]", gallery).focus();
         announce("Showing " + next.name);
@@ -982,6 +1059,10 @@
     if (a) handleAdd(a, $("#galleryDetails"));
   });
   gallery.addEventListener("close", onDialogClose);
+  gallery.addEventListener("close", function () {
+    renderRecent();
+    if (/^#item-/.test(location.hash) && history.replaceState) history.replaceState(null, "", location.pathname + location.search);
+  });
 
   /* ---------- bag + demo checkout ---------- */
   var cart = makeDialog("cart", "cartTitle",
@@ -1232,6 +1313,8 @@
     return true;
   }
   window.addEventListener("hashchange", function () {
+    var shared = itemFromHash();
+    if (shared) { if (!gallery.open) openGallery(shared.id); return; }
     if (!applyHashCategory()) return;
     resetPaging();
     renderProducts();
@@ -1381,6 +1464,7 @@
     }
     renderProducts();
     updateWishUi();
+    if (typeof renderRecent === "function" && recentBox) renderRecent();
     if (cart.open && !$("#summaryText")) renderCart();
     if (wishDlg.open) renderWishlist();
   }
@@ -1413,12 +1497,52 @@
       .catch(function (err) { if (timer) clearTimeout(timer); if (window.console) console.warn("Inventory sheet not loaded; using built-in catalog.", err && err.message); });
   }
 
+  /* ---------- make images and videos harder to save ----------
+     No right-click menu, no dragging and no long-press "Save image" on photos and videos,
+     including inside the viewer. Text and links on the rest of the page work as normal.
+     (This stops casual saving; it can't stop screenshots.) */
+  var MEDIA = "img, video, picture, canvas, .card-media, .gallery-stage, .look-img";
+  document.addEventListener("contextmenu", function (e) {
+    if (e.target && e.target.closest && e.target.closest(MEDIA) && !e.target.closest("a[href], input, textarea, select")) e.preventDefault();
+  }, true);
+  document.addEventListener("dragstart", function (e) {
+    if (e.target && e.target.closest && e.target.closest("img, video, picture, canvas")) e.preventDefault();
+  }, true);
+  function guardVideos(root) {
+    $$("video", root).forEach(function (v) {
+      if (v.dataset.guarded) return;
+      v.dataset.guarded = "1";
+      v.setAttribute("controlsList", "nodownload");          // hides "Download" in the player's menu
+      v.setAttribute("disableRemotePlayback", "");
+      v.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    });
+  }
+  guardVideos(document);
+  if (window.MutationObserver) {
+    new MutationObserver(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        for (var j = 0; j < list[i].addedNodes.length; j++) {
+          var n = list[i].addedNodes[j];
+          if (n.nodeType === 1 && (n.tagName === "VIDEO" || n.querySelector && n.querySelector("video"))) guardVideos(n.tagName === "VIDEO" ? n.parentNode : n);
+        }
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
   loadBag();
   saveBag(); // migrates any older bag to the shared key
   loadWish();
   var catOnLoad = applyHashCategory();
   renderProducts();
   updateWishUi();
+  renderRecent();
+  (function () {
+    var shared = itemFromHash();
+    if (!shared) return;
+    var card = $('[data-id="' + (window.CSS && CSS.escape ? CSS.escape(shared.id) : shared.id) + '"]');
+    if (card) card.scrollIntoView({ block: "center" });
+    openGallery(shared.id);
+  })();
   if (status) { var n0 = productsFor("shop").length; status.textContent = n0 ? plural(n0, "piece") + " in store" : "Arriving soon"; }
   fetchSheet();
   /* ---------- page backdrops: the Swimwear "dive" and the Clothing "sand to street" ----------
