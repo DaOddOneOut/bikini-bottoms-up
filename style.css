@@ -805,3 +805,7 @@ html[data-theme="dark"] .wish-toggle[aria-pressed="true"] { color: #d6336c; }
 .recent-list { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding-bottom: 6px; }
 .recent-list li { flex: 0 0 clamp(110px, 14vw, 150px); scroll-snap-align: start; }
 @media (max-width: 560px) { .recent-list li { flex-basis: 34%; } }
+
+/* ---------- make product photos and videos harder to save (text stays selectable) ---------- */
+img, video { -webkit-user-drag: none; -webkit-touch-callout: none; }
+img { -webkit-user-select: none; user-select: none; }

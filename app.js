@@ -1497,6 +1497,38 @@
       .catch(function (err) { if (timer) clearTimeout(timer); if (window.console) console.warn("Inventory sheet not loaded; using built-in catalog.", err && err.message); });
   }
 
+  /* ---------- make images and videos harder to save ----------
+     No right-click menu, no dragging and no long-press "Save image" on photos and videos,
+     including inside the viewer. Text and links on the rest of the page work as normal.
+     (This stops casual saving; it can't stop screenshots.) */
+  var MEDIA = "img, video, picture, canvas, .card-media, .gallery-stage, .look-img";
+  document.addEventListener("contextmenu", function (e) {
+    if (e.target && e.target.closest && e.target.closest(MEDIA) && !e.target.closest("a[href], input, textarea, select")) e.preventDefault();
+  }, true);
+  document.addEventListener("dragstart", function (e) {
+    if (e.target && e.target.closest && e.target.closest("img, video, picture, canvas")) e.preventDefault();
+  }, true);
+  function guardVideos(root) {
+    $$("video", root).forEach(function (v) {
+      if (v.dataset.guarded) return;
+      v.dataset.guarded = "1";
+      v.setAttribute("controlsList", "nodownload");          // hides "Download" in the player's menu
+      v.setAttribute("disableRemotePlayback", "");
+      v.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    });
+  }
+  guardVideos(document);
+  if (window.MutationObserver) {
+    new MutationObserver(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        for (var j = 0; j < list[i].addedNodes.length; j++) {
+          var n = list[i].addedNodes[j];
+          if (n.nodeType === 1 && (n.tagName === "VIDEO" || n.querySelector && n.querySelector("video"))) guardVideos(n.tagName === "VIDEO" ? n.parentNode : n);
+        }
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
   loadBag();
   saveBag(); // migrates any older bag to the shared key
   loadWish();
